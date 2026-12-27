@@ -36,8 +36,27 @@ def top(triangles, north, east):
     return max(hits)
 
 
+def check_plaza(tris):
+    # Sample the actual exported top surfaces, including any crossing props.
+    for u in (-19,-10,10,19):
+        def level(v, expected):
+            x,y,_ = world(u,v,0)
+            h,_ = top(tris, y, x)
+            assert abs(h-expected) < .025, ('plaza', u,v,h,expected)
+        level(45.5, .22)
+        for flight in range(2):
+            for j in range(5):
+                level(46+flight*5+(j+.5)*.4, .245+.15*(flight*5+j+1))
+        level(49.5, .995)
+        level(55, 1.745)
+        for v in (60.1,64,67.9):
+            level(v, .245+(68-v)*1.5/8)
+    print('OK: four stair runs, intermediate landings and road transition')
+
+
 def check():
     tris = list(load())
+    check_plaza(tris)
     surface = [tri for tri in tris if tri[0] in ('cec7b8', '438d89')]
     for u in BRIDGES:
         for i in range(2*(SOUTH-NORTH)):
@@ -45,6 +64,12 @@ def check():
             x,y,z = world(u, v, deck(v))
             h, color = top(surface, y, x)
             assert color == 'cec7b8' and abs(h-z) < .005, (u,v,h)
+        # The west bridge has tubs in the centre. Test the lanes on either side.
+        for v in range(-25,34,8):
+            for offset in (-1.5,1.5):
+                x,y,z = world(u+offset,v,deck(v))
+                h,color = top(tris,y,x)
+                assert color == 'cec7b8' and abs(h-z) < .005, ('lane',u,offset,v,h)
         for v in (NORTH-.25, SOUTH+.25):
             x,y,_ = world(u,v,0)
             h, color = top(tris, y, x)

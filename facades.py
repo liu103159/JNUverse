@@ -1,23 +1,31 @@
 """Details inferred from Panyu campus footage. Horizontal units are plan pixels."""
 
 
+LIBRARY_BAYS = 17
+PITCH = 83.4 / LIBRARY_BAYS
+PLAQUE_X = (LIBRARY_BAYS / 2 - 1.5) * PITCH
+
+
 def library(box, tree):
-    # Recessed dark window strips behind paired fins, looking towards the lake.
-    for floor in range(7):
-        z = .3 + floor*4.2
-        box('LibraryGlass', '364958', 0, -63.91, 83.5, .14, z, 3.67)
-        for j in range(-13, 14):
-            box('LibraryMullion', '908b80', j*3, -63.81, .064, .09, z, 3.67)
-    for j in range(-14, 15):
-        x = j*3
-        if j % 2 == 0:
-            box('LibraryFin', 'e8d5b7', x, -63.57, .59, .94, .2, 29.8)
-        else:
-            for dx in (-.42, .42):
-                box('LibraryScreen', 'd8b995', x+dx, -63.64, .15, .78, 4.32, 25.65)
-    for z in (4.17, 29.55):
-        box('LibraryCornice', 'f1dfc0', 0, -63.47, 84.7, 1.16, z, .46)
-    box('LibraryPlaque', 'f1dfc0', 33, -62.91, 2.61, .21, 18.21, 9.3)
+    # Five lights per bay, framed in pale stone. Heights are visual estimates.
+    for floor in range(5):
+        z = 5.8 + floor*4.8
+        box('LibraryGlass', '364958', 0, -63.91, 83.5, .14, z, 3.91)
+        box('Transom', '797777', 0, -63.81, 83.5, .07, z+2.25, .09)
+        for i in range(3):
+            box('LibraryLouvre','aa9577',0,-63.79,83.5,.13,z+3.99+.23*i,.115)
+    box('LibraryLobby','243847',0,-63.92,83.5,.14,.3,5.35)
+    for j in range(LIBRARY_BAYS+1):
+        x = (j-LIBRARY_BAYS/2)*PITCH
+        box('LibraryFin', 'e8d5b7', x, -63.57, .59, .94, .2, 29.8)
+        if j < LIBRARY_BAYS:
+            for i in range(1,5):
+                box('LibraryScreen', 'e2c89e', x+.295+i*(PITCH-.59)/5,
+                    -63.59, .12, .69, 5.72, 23.62)
+    for z in (5.38, 29.3):
+        box('LibraryCornice', 'f1dfc0', 0, -63.47, 84.7, 1.16, z, .7)
+    box('LibraryBorder', '842b31', PLAQUE_X, -62.98, 4.5, .22, 16.8, 7.7)
+    box('LibraryPlaque', 'edd6ae', PLAQUE_X, -62.83, 4.17, .1, 17.05, 7.2)
     box('LibraryRoof', '8d8c82', 0, -73.5, 83.2, 18.2, 30, .15)
     box('LibraryLantern', '4a5156', 0, -75, 10, 6, 30.15, 2.4)
     box('LibraryEntry', '243847', 0, -63.29, 11.3, .41, .21, 3.87)
@@ -26,7 +34,11 @@ def library(box, tree):
         box('EntranceColumn', 'cfbda6', x, -60.6, .3, .3, .2, 3.76)
     for s in (-1, 1):
         x = s*25
-        box('ReadingRoom', '304752', x, -54.5, 26, 19, .2, 3.81)
+        box('LakefrontGlass', '304752', x, -54.5, 26, 19, .2, 3.81)
+        for j in range(-8,9):
+            box('ShopMullion', '646b67', x+j*1.5, -44.95, .07, .13, .2, 3.81)
+        if s == 1:
+            box('CafeSign', '443932', x, -44.84, 6.7, .18, 2.86, 1.1)
         for j in range(-6, 7):
             box('TerracePost', '9b9589', x+2*j, -44.94, .09, .14, .2, 5.37)
         box('Terrace', 'dbc5a6', x, -54.5, 26.6, 19.4, 4.01, .6)

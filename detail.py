@@ -6,6 +6,7 @@ from mathutils import Vector
 from collections import defaultdict
 from campus_axis import BRIDGES, NORTH, SOUTH, S, deck, world
 from facades import campus_wings, library, residence
+from plaza import lawn_art, plaza
 def build(items):
     parts=defaultdict(lambda:([],[]))
     rng=Random(37)
@@ -38,10 +39,12 @@ def build(items):
         beam('Trunks','715446',p,top,.18,.11)
         # Staggered crowns with uneven edges rather than stacked closed cones.
         tones = rng.choice([('426a42','658440'), ('315e46','4f8051'), ('587a3e','779347')])
-        for i in range(4):
+        for i in range(7):
             a = i*2.4
-            mid = p.lerp(top,.64+.067*i) + Vector((cos(a),sin(a),0))*h*.19
-            radius = h*rng.uniform(.24,.33)
+            mid = p.lerp(top,.61+.048*i) + Vector((cos(a),sin(a),0))*h*(.22-.019*i)
+            radius = h*rng.uniform(.18,.265)
+            if i < 4:
+                beam('Branches','715446',p.lerp(top,.38),mid,.095,.045)
             verts = [mid-Vector((0,0,radius*.78)), mid+Vector((0,0,radius))]
             for j in range(6):
                 b = a+j*pi/3
@@ -50,7 +53,7 @@ def build(items):
             for j in range(6):
                 k, l = 2+j, 2+(j+1)%6
                 faces.extend([(0,l,k),(1,k,l)])
-            mesh('Canopy',tones[i//2],verts,faces)
+            mesh('Canopy',tones[i//4],verts,faces)
 
     # A shaded forecourt in front of the two new residence wings.
     for x, y in [(1042,473),(1087,443)]:
@@ -64,8 +67,8 @@ def build(items):
         tree(-38-i*3.6, 46, rng.uniform(7,12))
         tree(40+i*3, -41, rng.uniform(8,12))
     for s in (-1,1):
-        for j in range(12):
-            tree(s*(7+4*j), 226+rng.uniform(-2,2), rng.uniform(8,15))
+        for j in range(8):
+            tree(s*(22+4*j), 226+rng.uniform(-2,2), rng.uniform(8,12))
     # Shared station coordinates keep the slab, edge beams and rails aligned.
     def span(name, color, u, width, offset, depth):
         stations = list(range(NORTH, SOUTH+1, 2))
@@ -83,35 +86,83 @@ def build(items):
         faces.append(tuple(range(k, k+4)))
         mesh(name, color, verts, faces)
 
+    def pier(u, v):
+        # Taper the stone foot and flare into the deck on both sides of the pier.
+        def foot(z, w, d):
+            return [axis(u+i*w/2,v+j*d/2,z) for i,j in [(-1,1),(1,1),(1,-1),(-1,-1)]]
+        rings('PierFoot','c69b80',foot(-.08,6.9,2.7),foot(.52,6.45,1.46))
+        box('PierStem','dbc8ad',u,v,6.45,1.46,.52,deck(v)-.99)
+        for side in (-1,1):
+            def section(i):
+                a = i*pi/20
+                y = v+side*(.73+4.4*(1-cos(a)))
+                top = deck(y)-.48
+                base = .52+(top-.69)*sin(a)
+                return [axis(u+x*side,y,h) for x,h in
+                        [(-3.22,base),(3.22,base),(3.22,top),(-3.22,top)]]
+            for i in range(10):
+                rings('PierArch','dbc8ad',section(i),section(i+1))
+
+    def lamp(x, v):
+        z = deck(v)
+        def post(h, radius, end, cap, color='283439'):
+            beam('Lantern',color,axis(x,v,z+h),axis(x,v,z+end),radius,cap,8)
+        post(1.28,.24,1.51,.18)
+        post(1.51,.14,2.39,.09)
+        post(2.39,.09,2.6,.235)
+        post(2.6,.205,3.02,.345,'fff2bf')
+        post(3.02,.39,3.25,.09)
+        post(3.25,.084,3.4,.023)
+        for i in range(6):
+            a = pi*i/3
+            def rim(r,h):
+                return axis(x+r*cos(a)/S,v+r*sin(a)/S,z+h)
+            beam('LampCage','283439',rim(.22,2.59),rim(.36,3.04),.025)
+
     for u in BRIDGES:
         span('Deck', 'cec7b8', u, 7, -.54, .54)
         for v in [-19, -5, 11, 25]:
-            box('PierFoot', 'bba286', u, v, 5.3, 2.15, -.08, .53)
-            box('PierStem', 'c6af94', u, v, 4.4, 1.35, .45, deck(v)-1.26)
-            box('PierCap', 'e2d5bd', u, v, 6.6, 1.9, deck(v)-.88, .46)
+            pier(u,v)
+        if u < 0:
+            for v in range(-25,34,8):
+                box('TreeTub','a5b5ad',u,v,1.22,1.22,deck(v)-.15,.92)
+                box('Topiary','55313b',u,v,1.31,1.31,deck(v)+.77,.59)
         for s in (-1, 1):
             edge = u + 3.36*s
+            span('DeckBorder', 'a99d91', u+s*2.42, .14, .001, .009)
+            for v in range(-29,36,4):
+                # Border inlays follow the slab, leaving the walking line clear.
+                box('StoneTile','bcb7aa',u+s*2.84,v,.66,.085,deck(v)-.022,.034)
             span('EdgeBeam', 'ae927a', edge, .3, -.78, .82)
-            for h in (.38, .76, 1.13):
-                span('Balustrade', 'f4efe3', edge, .12, h, .105)
+            span('StonePanel', 'e8e4da', edge, .13, .08, .69)
+            span('Balustrade', 'f4efe3', edge, .15, 1.12, .115)
             for v in range(NORTH, SOUTH+1, 2):
                 box('Posts', 'e6ded0', edge, v, .22, .22, deck(v), 1.32)
+                box('PostCap','f4efe3', edge, v, .27, .27, deck(v)+1.32,.1)
+                if v < SOUTH:
+                    for j in (.5,1,1.5):
+                        box('Baluster','f4efe3',edge,v+j,.105,.105,deck(v+j)+.71,.47)
             for v in range(-27, 34, 10):
-                box('Lights', '454e52', edge, v, .09, .09, deck(v)+1.2, 2)
-                box('Lantern', 'fff2bf', edge, v, .26, .26, deck(v)+3.2, .4)
+                lamp(edge, v)
             for v in range(-25, 34, 4):
-                x = u + s*2.96
-                box('Planters', '765449', x, v, .62, 2, deck(v)+.32, .43)
-                box('Hedge', '426435', x, v, .71, 2.15, deck(v)+.75, .4)
-                for j in (-.7, 0, .7):
-                    box('Bougainvillea', rng.choice(('ba3255','dc5266')), x+s*.15,
-                        v+j, .54, .66, deck(v)+.99, rng.uniform(.23,.48))
+                x = u + s*3.59
+                box('Planters', '765449', x, v, .62, 3.75, deck(v)-.22, .62)
+                box('Hedge', '426435', x, v, .71, 4.01, deck(v)+.4, .45)
+                for j in range(-5,6):
+                    y = v+j*.33
+                    c = rng.choice(('b93559','d93c63','e76a83','54793b','658a49'))
+                    p = axis(x+s*rng.uniform(.08,.32),y,deck(v)+.88)
+                    r = rng.uniform(.22,.45)
+                    beam('Bougainvillea',c,p-Vector((0,0,.22)),p,r*.64,r,6)
+                    beam('Bougainvillea',c,p,p+Vector((0,0,r*.8)),r,.09,6)
 
     box('NorthPlaza', 'cbc8ba', 0, -47.5, 88, 33, .125, .08)
-    for j in range(-8,9):
-        box('NorthGrid','888f90',j*5,-47.5,.17,33,.206,.012)
-    for j in range(7):
-        box('NorthGrid','888f90',0,-32-j*5,88,.17,.219,.012)
+    for x in range(-40,41,4):
+        for v in range(-33,-62,-4):
+            if v < -44 and abs(x) >= 8:
+                continue
+            box('NorthGrid','888f90',x,v,.28,2.5,.206,.012)
+            box('NorthGrid','888f90',x,v,2.5,.28,.219,.012)
     for u in range(-18,19,6):
         tree(u,-33,rng.uniform(5,8))
     for sign in (-1,1):
@@ -123,6 +174,12 @@ def build(items):
         for u, w in [(0,46),(-32.5,5),(32.5,5)]:
             box('Quay','ae927a',u,v,w,.55,-.07,.44)
             box('QuayCap','e1d4bf',u,v,w,.64,.37,.09)
+            if v == SOUTH:
+                for i in range(round(w/2)+1):
+                    x = u+(i/round(w/2)-.5)*(w-.4)
+                    box('QuayPost','e6ded0',x,v,.21,.21,.46,1.01)
+                for z in (.72,1.25):
+                    box('QuayRail','e8e4da',u,v,w-.2,.13,z,.14)
     library(box, tree)
     def palm(u, v):
         height = rng.uniform(7.4, 9.1)
@@ -142,11 +199,7 @@ def build(items):
             mesh('Fronds', ('34694b','54823d','78954d')[j%3], verts,
                  [(0,1,2),(0,2,3),(1,4,5,2),(2,5,6,3),(4,7,5),(5,7,6)])
 
-    box('Square','d6cfc1',0,52.5,70,31,.12,.085)
-    for i in range(-6,7):
-        box('Inlay','a99d91',5*i,52.5,.22,31,.205,.015)
-    for i in range(6):
-        box('Inlay','b1a698',0,40+5*i,70,.2,.222,.015)
+    plaza(box, rings, beam, axis)
     for v in (73,206):
         box('Crossing','777d7c',0,v,94,10,.1,.145)
         for x in (-26,26):
@@ -155,8 +208,6 @@ def build(items):
         for x in range(-44,45,6):
             box('RoadStripe','f7f1cf',x,v,3,.12,.246,.012)
     for s in (-1,1):
-        for v in (44,58):
-            box('Hedge','5f8643',s*16,v,3,8,.21,.58)
         box('Promenade','dbd7cb',s*26,139.5,13,123,.1,.092)
         for i in range(15):
             v = 82+8*i
@@ -172,38 +223,43 @@ def build(items):
     box('LawnBase','c6bca9',0,139.5,39,123,.11,.06)
     for i in range(4):
         box('Lawn','88ad4b',0,85+15*i,36,11,.17,.065)
-        box('Parterre','64813a',0,85+15*i,30,3,.235,.19)
-        for j in range(-6,7):
-            box('Bedding','b65056' if j%2 else 'eba870',j*2.2,85+15*i,2,1.7,.425,.17)
     box('Lawn','80a749',0,163.5,36,54,.17,.065)
     box('SculptureGarden','4f7543',0,164,6,35,.235,.68)
     box('SculptureGarden','c3c8bc',0,164,5,34,.915,.06)
-    for i,c in enumerate(['b45278','dc8055','d6b642','7497a3','8974a0','af617f']):
-        beam('ArtMarkers',c,axis(-.85,150+i*5,1),axis(.85,152+i*5,4.8),.55,.28)
+    lawn_art(mesh, axis)
     box('GatePlaza','d6cfc1',0,215,60,28,.095,.092)
+    box('GateApproach','c8c3b7',0,235,60,12,.095,.092)
+    for i in range(-4,5):
+        box('GatePaving','9f9789',6*i,235,.33,12,.19,.025)
+    for i in range(3):
+        box('GatePaving','a99d91',0,229+i*4,60,.21,.22,.01)
     for i in range(-4,5):
         box('GatePaving','aaa498',6*i,220,.33,17,.19,.025)
     for i in range(5):
         box('GatePaving','a99d91',0,212+i*4,60,.21,.22,.01)
     for s in (-1,1):
-        box('GateFoot','e0dcd5',16.5*s,215,3.9,4.3,.23,.84)
+        box('GateFoot','e0dcd5',16.5*s,215,4.2,4.3,.185,.35)
+        box('GateFoot','f1ebdc',16.5*s,215,3.78,3.62,.535,.55)
         for j in range(6):
             tree(s*(24+6*j),212,rng.uniform(8,11))
-    box('Garden','5c853d',0,51,13,7,.21,.45)
-    box('Plinth','343d42',0,51,6,3,.66,1.6)
-    for i in range(43):
-        a=i*2.4; r=rng.uniform(1.7,4.8)
-        p=axis(0,51,2.26); q=axis(.28*cos(a),51+.28*sin(a),5.4)
-        end=axis(r*cos(a),51+r*sin(a),14-r*1.1+rng.random()*2)
-        beam('RedTree','a82f38',p,q,.14,.09)
-        beam('RedTree','d3433f',q,end,.102,.055)
     # White gateway seen beyond lawns. Conceptual span and thickness.
-    for j in range(32):
-        def arc(k,r,v):
-            a=k*pi/32
-            return axis(r*cos(a),215+v,.25+r*S*sin(a))
-        rings('Gateway','fffdf6',[arc(k,r,-1.4) for k,r in [(j,18),(j+1,18),(j+1,15),(j,15)]],
-              [arc(k,r,1.4) for k,r in [(j,18),(j+1,18),(j+1,15),(j,15)]])
+    def arc(k,r,v):
+        a=k*pi/64
+        return axis(r*cos(a),215+v,.25+r*S*sin(a))
+    for j in range(64):
+        for outer,inner,depth in [(18,15,1.4),(18.03,17.79,1.53),(15.26,14.98,1.51)]:
+            corners = [(j,outer),(j+1,outer),(j+1,inner),(j,inner)]
+            rings('Gateway','fffdf6',[arc(k,r,-depth) for k,r in corners],
+                  [arc(k,r,depth) for k,r in corners])
+        if j%2:
+            for v in (-.72,.72):
+                beam('Downlight','a99980',arc(j,15.02,v),arc(j,14.94,v),.115,.115,8)
+    for s in (-1,1):
+        for i in range(7):
+            x = s*(14.5-i*.65)
+            for d in (-.33,.33):
+                beam('GateBarrier','6d7776',axis(x+d,215,.22),axis(x-d,215,1.47),.054)
+        box('GateRail','858e8d',s*12.55,215,4.6,.14,1.44,.09)
     campus_wings(box)
     # Repeated facade types based on the aerial, no inferred room interiors.
     for it in items:
@@ -223,6 +279,28 @@ def build(items):
         floors=round(h/(3.72 if dorm else 4.15))
         step=h/floors
         box(n+'Base','81594d',0,0,w+.16,d+.16,.02,step-.05,f)
+        if n == 'Lakefront' or (n in ('South5','South6') and d<w):
+            # Narrow return windows and recessed corner glazing along the lake.
+            for side in (-1,1):
+                for j in range(round(d/2.5)):
+                    y = (j+.5)*d/round(d/2.5)-d/2
+                    for k in range(floors):
+                        box('EndLight','364958',side*(w/2+.04),y,.09,1.04,
+                            k*step+.67,step-.99,f)
+            if n == 'Lakefront' and w > 102:
+                for side in (-1,1):
+                    x = side*(w/2-6)
+                    box('BlueTower','dec298',x,d/2,9,7.8,0,h+7,f)
+                    box('CornerGlass','304752',x,d/2+3.94,4.8,.16,.5,h+2,f)
+                    for dx in (-1.2,0,1.2):
+                        box('CornerFrame','b69c77',x+dx,d/2+4.06,.14,.16,.5,h+2,f)
+                    def tower_ring(z,half):
+                        return [f(x+i*half,d/2+j*half*.86,z)
+                                for i,j in [(-1,1),(1,1),(1,-1),(-1,-1)]]
+                    rings('TowerRoof','33567a',tower_ring(h+7,5),tower_ring(h+9.6,3))
+                box('Portico','38444c',0,d/2+3,20,7,7.8,.68,f)
+                for x in (-9,-4,4,9):
+                    box('PorticoPost','55504a',x,d/2+5.5,.55,.55,.1,7.7,f)
         if d>w and not dorm:continue
         roof='8d4840' if dorm else '405366'
         box(n+'Eave','ede4d5',0,0,w+.8,d+.8,h,.42,f)
