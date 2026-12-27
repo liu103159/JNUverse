@@ -1,0 +1,13 @@
+Binaries/
+DerivedDataCache/
+Intermediate/
+Saved/
+Temp/
+.vs/
+*.log
+*.sln
+*.blend1
+*.blend
+*.png
+!Panyu.png
+__pycache__/

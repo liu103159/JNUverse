@@ -1,0 +1,1 @@
+{"FileVersion":3,"EngineAssociation":"5.7","Modules":[{"Name":"JNUverse","Type":"Runtime","LoadingPhase":"Default"}],"Plugins":[{"Name":"ProceduralMeshComponent","Enabled":true}]}
